@@ -1,0 +1,24 @@
+{
+  "name": "videocut",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Trim videos privately in your browser with WebCodecs.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry": "npm run build && wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "mediabunny": "1.65.2"
+  },
+  "devDependencies": {
+    "vite": "^7.3.7",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.158.0"
+  }
+}

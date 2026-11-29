@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>VideoCut — trim video privately in your browser</title>
-  <meta name="description" content="Choose a video, mark the section you want, and save a trimmed WebM copy. Your video stays on your device.">
-  <meta name="theme-color" content="#101218">
+  <meta name="description" content="Choose a video, mark the section you want, and save a trimmed MP4 or WebM copy in seconds. Your video stays on your device.">
+  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101218" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./css/main.css">
@@ -22,27 +24,27 @@
     <section class="hero" aria-labelledby="title">
       <p class="eyebrow">A small, private video tool</p>
       <h1 id="title">Keep the good bit.</h1>
-      <p>Trim a section from a video without uploading it anywhere. Choose a file, set the in and out points, then record the selection as a new WebM video.</p>
+      <p>Trim a section from a video without uploading it anywhere. Choose, drop, or paste a file, set the in and out points, and save an MP4 or WebM copy — usually in seconds, using your device’s own video hardware.</p>
     </section>
 
     <section id="workspace" class="workspace" aria-labelledby="editor-title">
       <div class="section-heading">
         <div><p class="step">01</p><h2 id="editor-title">Choose a video</h2></div>
-        <p>MP4, WebM, MOV, or any format your browser can play.</p>
+        <p>MP4, WebM, MOV, MKV, or any format your browser can play.</p>
       </div>
 
       <label class="drop-zone" id="drop-zone" for="video-file">
         <span class="drop-icon" aria-hidden="true">＋</span>
         <strong>Drop a video here</strong>
-        <span>or choose one from your device</span>
+        <span>or paste one with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>V</kbd>, or choose one from your device</span>
         <span class="file-button">Choose video</span>
-        <input id="video-file" type="file" accept="video/*">
+        <input id="video-file" type="file" accept="video/*,.mkv,.mov,.m4v">
       </label>
       <p id="file-error" class="message message--error" role="alert" hidden></p>
 
       <div id="editor" class="editor" hidden>
         <div class="video-shell">
-          <video id="video" controls playsinline preload="metadata"></video>
+          <video id="video" controls playsinline preload="auto"></video>
           <div class="video-meta"><strong id="file-name"></strong><span id="file-details"></span></div>
         </div>
 
@@ -52,24 +54,39 @@
             <p id="clip-summary" aria-live="polite"></p>
           </div>
 
-          <div class="timeline" aria-label="Trim range">
+          <div class="timeline" role="group" aria-label="Trim range" aria-describedby="scrub-help">
             <div class="range-track" aria-hidden="true"><span id="selected-range"></span></div>
             <input id="start-range" type="range" min="0" max="1" step="0.01" value="0" aria-label="Clip start">
             <input id="end-range" type="range" min="0" max="1" step="0.01" value="1" aria-label="Clip end">
           </div>
+          <p id="scrub-help" class="hint">Arrow keys nudge a handle by 0.1 s (<kbd>Shift</kbd> for 1 s), <kbd>Page Up</kbd>/<kbd>Page Down</kbd> by 5 s. Press <kbd>I</kbd> or <kbd>O</kbd> to set the start or end at the playhead.</p>
 
           <div class="time-fields">
             <label>Start <input id="start-time" type="number" min="0" step="0.001" inputmode="decimal"><span>seconds</span></label>
-            <button id="set-start" class="quiet-button" type="button">Use playhead</button>
+            <button id="set-start" class="quiet-button" type="button" aria-keyshortcuts="I">Use playhead</button>
             <label>End <input id="end-time" type="number" min="0" step="0.001" inputmode="decimal"><span>seconds</span></label>
-            <button id="set-end" class="quiet-button" type="button">Use playhead</button>
+            <button id="set-end" class="quiet-button" type="button" aria-keyshortcuts="O">Use playhead</button>
           </div>
+
+          <fieldset class="options">
+            <legend>Output</legend>
+            <div class="segmented" role="radiogroup" aria-label="Format">
+              <label><input type="radio" name="format" value="mp4" checked> MP4</label>
+              <label><input type="radio" name="format" value="webm"> WebM</label>
+            </div>
+            <label class="select-field">Cut
+              <select id="mode">
+                <option value="fast" selected>Fast — copy at key frames</option>
+                <option value="precise">Precise — re-encode every frame</option>
+              </select>
+            </label>
+          </fieldset>
+          <p id="engine-note" class="note"></p>
 
           <div class="actions">
             <button id="preview" class="secondary-button" type="button">Preview selection</button>
             <button id="trim" class="primary-button" type="button">Create trimmed video</button>
           </div>
-          <p class="note">VideoCut records the selected section in real time using your browser’s media recorder. Timing is close, but not frame-perfect.</p>
           <p id="editor-error" class="message message--error" role="alert" hidden></p>
         </div>
       </div>
@@ -78,18 +95,24 @@
         <p class="step">03</p>
         <h2 id="progress-title">Creating your clip</h2>
         <p id="progress-status" aria-live="polite">Preparing…</p>
-        <progress id="progress" value="0" max="100">0%</progress>
+        <progress id="progress" value="0" max="100" aria-labelledby="progress-title">0%</progress>
         <button id="cancel" class="quiet-button" type="button">Cancel</button>
       </section>
 
       <section id="result" class="result" aria-labelledby="result-title" hidden>
         <div class="section-heading compact">
-          <div><p class="step">04</p><h2 id="result-title">Your clip is ready</h2></div>
+          <div><p class="step">04</p><h2 id="result-title" tabindex="-1">Your clip is ready</h2></div>
           <p>Preview it before saving.</p>
         </div>
         <video id="output-video" controls playsinline></video>
+        <dl id="result-stats" class="stats">
+          <div><dt>Duration</dt><dd id="out-duration">–</dd></div>
+          <div><dt>Size</dt><dd id="out-size">–</dd></div>
+          <div><dt>Format</dt><dd id="out-format">–</dd></div>
+          <div><dt>Took</dt><dd id="out-time">–</dd></div>
+        </dl>
         <div class="actions">
-          <a id="download" class="primary-button" download="videocut.webm">Download WebM</a>
+          <a id="download" class="primary-button" download="videocut.mp4">Download</a>
           <button id="start-over" class="secondary-button" type="button">Trim another section</button>
         </div>
       </section>
@@ -98,7 +121,7 @@
     <section class="how-it-works" aria-labelledby="how-title">
       <p class="eyebrow">No cloud required</p>
       <h2 id="how-title">Your file never leaves this tab.</h2>
-      <p>Playback, trimming, and recording happen locally through browser media APIs. Closing the tab clears the working copy.</p>
+      <p>VideoCut reads your file with <a href="https://mediabunny.dev/">Mediabunny</a> and the browser’s WebCodecs API. Fast cuts copy the original video data without re-encoding; precise cuts re-encode with your device’s hardware encoder. Browsers without WebCodecs fall back to recording the selection in real time as WebM. Closing the tab clears the working copy, and the app works offline once installed.</p>
     </section>
   </main>
 
