@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check every built asset is precached
+        run: |
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const sw = fs.readFileSync("dist/sw.js", "utf8");
+            const walk = (d) => fs.readdirSync(d).flatMap((f) => fs.statSync(path.join(d, f)).isDirectory() ? walk(path.join(d, f)) : [path.join(d, f)]);
+            const missing = walk("dist").map((f) => "./" + path.relative("dist", f)).filter((f) => f !== "./sw.js" && !sw.includes(JSON.stringify(f)));
+            if (missing.length) { console.error("Not precached:", missing); process.exit(1); }
+          '
+      - run: npx wrangler deploy --dry-run
